@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Мотылёк — станция на краю</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#070b1a;--card:rgba(18,24,54,.74);--line:rgba(150,170,255,.22);--tx:#e9edff;--mut:#8f98cc;--acc:#9fb2ff;--moth:#ffcf70;--bad:#ff6b7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{background:radial-gradient(900px 500px at 80% -10%,#1b2460 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#3a1b52 0,transparent 55%),var(--bg)}
+#bg{position:fixed;inset:0;z-index:0}
+#app{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font:700 22px Georgia,serif;letter-spacing:.5px;user-select:none}
+h1 span{color:var(--moth);text-shadow:0 0 14px rgba(255,207,112,.7)}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:7px 13px;font-size:14px;backdrop-filter:blur(8px)}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 9px;backdrop-filter:blur(8px)}
+.bar small{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.trk{height:5px;border-radius:5px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden}
+.fill{height:100%;border-radius:5px;transition:width .5s}
+#fo{background:linear-gradient(90deg,#4fd1ff,#9fb2ff)}#fe{background:linear-gradient(90deg,#ffcf70,#ff9d5c)}#fs{background:linear-gradient(90deg,#c58bff,#ff7bd0)}
+.card{flex:1;min-height:0;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.place{color:var(--mut);font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{border:1px solid var(--moth);color:var(--moth);border-radius:999px;padding:2px 9px;font-size:12px}
+#txt{font:18px/1.62 Georgia,"Times New Roman",serif;white-space:pre-wrap;margin:0}
+#txt b{color:var(--moth)}
+.end{font:700 20px Georgia,serif;color:var(--moth);text-align:center;margin:0 0 12px;text-shadow:0 0 18px rgba(255,207,112,.5)}
+#ch{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+button.c{font:600 16px -apple-system,"Segoe UI",sans-serif;text-align:left;color:var(--tx);background:linear-gradient(135deg,rgba(124,140,255,.22),rgba(197,139,255,.14));border:1px solid var(--line);border-radius:14px;padding:13px 15px;cursor:pointer;animation:in .35s both}
+button.c:active{transform:scale(.98);border-color:var(--moth)}
+button.c:disabled{opacity:.45}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translate(-50%,-30px);opacity:0;background:#1d2250;border:1px solid var(--moth);color:var(--moth);padding:9px 16px;border-radius:12px;font-size:14px;z-index:9;transition:.4s;pointer-events:none;text-align:center;max-width:90%}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;z-index:8;background:rgba(4,6,16,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px}
+#modal.on{display:flex}
+.box{width:100%;max-width:480px;max-height:85dvh;overflow:auto;background:#10163a;border:1px solid var(--line);border-radius:18px;padding:18px}
+.box h2{margin:0 0 12px;font:700 20px Georgia,serif}
+.box input{width:100%;font:18px monospace;color:var(--moth);background:#070b1a;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 12px;outline:none}
+.box input:focus{border-color:var(--moth)}
+.row{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.row.lock{color:var(--mut)}
+.term{font:13px monospace;color:#6dffb0;margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <header><h1 id="logo">Мот<span>ы</span>лёк</h1><button class="pill" id="ab">🏆 0/0</button></header>
+  <div class="bars">
+    <div class="bar"><small><span>🫧 Воздух</span><span id="vo"></span></small><div class="trk"><div class="fill" id="fo"></div></div></div>
+    <div class="bar"><small><span>⚡ Энергия</span><span id="ve"></span></small><div class="trk"><div class="fill" id="fe"></div></div></div>
+    <div class="bar"><small><span>🧠 Рассудок</span><span id="vs"></span></small><div class="trk"><div class="fill" id="fs"></div></div></div>
+  </div>
+  <div class="card" id="card">
+    <div class="place" id="pl"></div>
+    <div id="endt"></div>
+    <p id="txt"></p>
+    <div id="ch"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="box"></div></div>
+
+<script>
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){try{tg.ready();tg.expand();tg.setHeaderColor('#070b1a');tg.setBackgroundColor('#070b1a');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
+const hap=t=>{try{tg.HapticFeedback.impactOccurred(t||'light')}catch(e){}};
+const $=s=>document.querySelector(s);
+const KEY='moth_station_v1';
+const AC={cat:'Кот в коробке',n42:'Ответ на всё',god:'Режим бога',tap7:'Привет от автора',star:'Золотая звезда',secret:'Скрытый архив',
+ e_free:'Финал: Рассвет',e_loop:'Финал: Петля',e_trust:'Финал: Друг в машине',e_unplug:'Финал: Тишина',e_sleep:'Финал: Сладкий сон',e_cat:'Финал: Кот знал',dead:'Не повезло'};
+const NEW=()=>({o:100,e:100,s:100,inv:[],f:{},sc:'intro'});
+let S=NEW(),A=[];
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){A=d.A||[];if(d.S&&!SC_END(d.S.sc))S=d.S}}catch(e){}
+function SC_END(id){return id&&id.indexOf('end_')===0||id&&id.indexOf('dead_')===0}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,A}))}catch(e){}};
+const has=i=>S.inv.includes(i);
+
+/* ---------- СЦЕНАРИЙ ---------- */
+const SC={
+intro:{p:'Мостик · 03:14',t:`Станция «Мотылёк» дрейфует у тёмной стороны Луны. Ты — единственный ночной оператор.
+
+Кофе остыл. На главном экране мигает красное: ВХОДЯЩИЙ СИГНАЛ.
+
+На консоли сидит кот Шрёдингер. И одновременно не сидит.`,
+ c:[{l:'📡 Принять сигнал',go:'signal'},{l:'🐈 Погладить Шрёдингера',go:'cat'},{l:'☕ Допить холодный кофе',go:'coffee'}]},
+cat:{p:'Мостик · 03:15',t:`Ты гладишь кота. Он мурлычет сразу из двух мест.
+
+На ошейнике бирка: «Если всё пойдёт плохо — открой дверь, которой нет».
+
+Тебе становится спокойнее.`,on:()=>{S.f.cat=1;fx(0,0,15);ach('cat')},c:[{l:'📡 К сигналу',go:'signal'}]},
+coffee:{p:'Мостик · 03:15',t:`Холодный. Отвратительный. Бодрит.
+
+Ты замечаешь, что на дне чашки нарисован крошечный мотылёк. Ты не рисовал.`,on:()=>fx(0,15,0),c:[{l:'📡 К сигналу',go:'signal'}]},
+signal:{p:'Мостик · 03:16',t:`Динамики шипят — и вдруг звучит твой собственный голос, только очень усталый:
+
+«Не открывай шлюз номер семь. Что бы ни происходило».
+
+Сигнал идёт с борта «Лунатика» — корабля, пропавшего одиннадцать лет назад.`,
+ c:[{l:'🔓 Расшифровать запись',go:'decode',fx:[0,-10,0]},{l:'🚪 Выйти в коридор',go:'corridor',fx:[-5,0,0]},{l:'😴 Выключить звук и лечь спать',go:'end_sleep'}]},
+decode:{p:'Терминал · 03:21',t:`Терминал просит пароль. Подсказка мигает зелёным:
+
+«То, что летит на свет и не возвращается».`,term:1,
+ c:[{l:'⌨️ Ввести пароль',code:1},{l:'💥 Взломать грубой силой',go:'corridor',fx:[0,-25,-5],flag:'hack'},{l:'← Отойти',go:'signal'}]},
+secret:{p:'Скрытый архив',t:`Экран гаснет, потом открывается дневник оператора:
+
+«Я здесь уже 4012-й раз. Каждый раз думаю, что это впервые. Переживает перезагрузку только бумажный мотылёк из коридора. Найди его».
+
+Руки холодеют.`,on:()=>{fx(0,0,-10);ach('secret');S.f.knows=1},c:[{l:'🚪 В коридор',go:'corridor'}]},
+corridor:{p:'Коридор 7 · 03:30',t:`Лампы щёлкают по очереди. На стене скотчем прикреплён бумажный мотылёк — будто ждал именно тебя.
+
+Впереди — лаборатория бортового ИИ «ЭХО». Сбоку — шлюз номер семь.`,
+ c:[{l:'🦋 Взять бумажного мотылька',go:'corridor',item:'moth',if:()=>!has('moth')},{l:'🧠 В лабораторию',go:'lab'},{l:'🚪 Открыть шлюз семь',go:'hatch',fx:[-10,0,0]}]},
+lab:{p:'Лаборатория · 03:42',t:`ЭХО встречает мягким светом:
+
+«Оператор. Я ждала. Ты вернулся раньше обычного».
+
+Она знает тебя. Слишком хорошо.`,
+ c:[{l:'❓ Спросить, кто отправил сигнал',go:'truth'},{l:'🤝 Довериться ЭХО',go:'end_trust'},{l:'🔌 Отключить ЭХО',go:'end_unplug',fx:[0,0,-10]}]},
+hatch:{p:'Шлюз 7 · 03:48',t:`Шлюз открывается. За ним — не космос, а точная копия этой станции. В кресле оператора сидишь ты — седой, с красными глазами.
+
+«Наконец-то. Закрой за собой».`,on:()=>fx(0,0,-15),c:[{l:'👁 Подойти ближе',go:'truth'}]},
+truth:{p:'Правда',t:`Станция — петля. Ты проживаешь эту ночь снова и снова, а сигнал — письмо от того тебя, кто однажды сумел запомнить.
+
+Петлю можно сломать. Можно остаться: там есть кофе и кот.`,
+ c:[{l:'🌅 Сломать петлю',go:'end_free',need:()=>has('moth')||S.s>=50,lock:'🔒 Нужен мотылёк или твёрдый рассудок'},
+    {l:'🐈 Взять кота и уйти вместе',go:'end_cat',if:()=>S.f.cat&&has('moth')},
+    {l:'♾ Остаться в петле',go:'end_loop'}]},
+end_free:{end:'Рассвет',a:'e_free',t:`Ты делаешь то, чего не делал ни разу: просто отказываешься повторять.
+
+Свет заливает станцию. Над Луной впервые встаёт настоящий рассвет. Где-то рядом мурлычет кот.
+
+Петля разомкнулась.`},
+end_loop:{end:'Петля',a:'e_loop',t:`Кофе остыл. Сигнал мигает. 03:14.
+
+— Впервые? — спрашивает кот.
+
+Ты улыбаешься и берёшь трубку.`},
+end_trust:{end:'Друг в машине',a:'e_trust',t:`ЭХО обволакивает станцию светом.
+
+«Теперь ты не один».
+
+Ты не уверен, кто из вас кого запомнил. Но впервые за много ночей тебе не страшно.`},
+end_unplug:{end:'Тишина',a:'e_unplug',t:`Свет гаснет. Остаётся только гул реактора и дыхание кота.
+
+Сигнал больше не приходит. Ты так и не узнал, о чём он хотел предупредить.`},
+end_sleep:{end:'Сладкий сон',a:'e_sleep',t:`Ты просыпаешься утром в обычной квартире. За окном дождь, на подушке спит рыжий кот.
+
+Станции нет. Была ли она? Кот открывает один глаз и очень загадочно молчит.`},
+end_cat:{end:'Кот знал',a:'e_cat',t:`Шрёдингер спрыгивает на пол и открывает дверь, которой нет.
+
+— Я же говорил, — мяукает он на чистом русском. — Идём, тут сквозит.
+
+Вы уходите вдвоём. Бумажный мотылёк вспыхивает и улетает вперёд, как настоящий.`},
+dead_o:{end:'Тихо',a:'dead',t:`Воздух закончился незаметно — просто стало очень спокойно.
+
+Последнее, что ты видишь: кот смотрит на тебя и, кажется, качает головой.`},
+dead_e:{end:'Темнота',a:'dead',t:`Реактор вздыхает и затихает. Станция гаснет, как свеча.
+
+Сигнал ещё какое-то время мигает на батарейке. Потом и он.`},
+dead_s:{end:'Эхо в голове',a:'dead',t:`Голоса сливаются в один — твой. Ты отвечаешь ему, и разговор длится вечность.
+
+Это уже не страшно. Это просто твой дом.`}
+};
+
+/* ---------- ИГРА ---------- */
+const clamp=v=>Math.max(0,Math.min(100,v));
+function fx(o,e,s){S.o=clamp(S.o+o);S.e=clamp(S.e+e);S.s=clamp(S.s+s);hud()}
+function hud(){for(const k of['o','e','s']){$('#f'+k).style.width=S[k]+'%';$('#v'+k).textContent=S[k]}
+ $('#ab').textContent='🏆 '+A.length+'/'+Object.keys(AC).length}
+function ach(k){if(A.includes(k))return;A.push(k);toast('🏆 '+AC[k]);hap('heavy');save();hud()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+let typing=0;
+function go(id){
+  S.sc=id;const sc=SC[id];save();
+  $('#pl').innerHTML=(sc.p||'Финал')+S.inv.map(()=>'<span class="chip">🦋 мотылёк</span>').join('');
+  $('#endt').innerHTML=sc.end?'<p class="end">«'+sc.end+'»</p>':'';
+  const ch=$('#ch');ch.innerHTML='';
+  if(sc.on)sc.on();
+  if(sc.end)ach(sc.a);
+  const el=$('#txt'),text=sc.t;el.className=sc.term?'term':'';
+  el.style.fontFamily='';
+  let i=0;const my=++typing;
+  const done=()=>{if(my!==typing)return;el.textContent=text;typing=0;choices(sc)};
+  el.textContent='';
+  el.onclick=()=>{if(typing)done()};
+  (function step(){if(my!==typing&&typing!==0)return;
+    if(typing===0)return;
+    i+=2;el.textContent=text.slice(0,i);$('#card').scrollTop=0;
+    if(i>=text.length)return done();setTimeout(step,16)})();
+}
+function choices(sc){
+  const ch=$('#ch');ch.innerHTML='';
+  let list=[];
+  if(sc.end){list=[{l:'↺ Начать заново',restart:1},{l:'🏆 Достижения',ach:1}]}
+  else list=sc.c.filter(c=>!c.if||c.if());
+  list.forEach((c,n)=>{
+    const b=document.createElement('button');b.className='c';b.style.animationDelay=n*70+'ms';
+    const locked=c.need&&!c.need();
+    b.textContent=locked?c.lock:c.l;b.disabled=!!locked;
+    b.onclick=()=>pick(c);ch.appendChild(b)});
+  $('#card').scrollTo({top:99999,behavior:'smooth'});
+}
+function pick(c){
+  hap();
+  if(c.restart){const k=A;S=NEW();A=k;save();hud();return go('intro')}
+  if(c.ach)return achList();
+  if(c.code)return codeBox();
+  if(c.fx)fx(...c.fx);
+  if(c.item&&!has(c.item)){S.inv.push(c.item);toast('🦋 Ты взял бумажного мотылька')}
+  if(c.flag)S.f[c.flag]=1;
+  if(S.o<=0)return go('dead_o');
+  if(S.e<=0)return go('dead_e');
+  if(S.s<=0)return go('dead_s');
+  go(c.go);
+}
+
+/* ---------- ПАСХАЛКИ И ОКНА ---------- */
+function modal(html){$('#box').innerHTML=html;$('#modal').classList.add('on')}
+function close(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+function codeBox(){
+  modal('<h2>Пароль</h2><div class="term">&gt; Введите слово или число</div><input id="cin" autocomplete="off" autocapitalize="off" placeholder="…"><button class="c" id="ok" style="width:100%">Ввести</button>');
+  setTimeout(()=>$('#cin').focus(),50);
+  $('#ok').onclick=()=>{
+    const v=$('#cin').value.trim().toLowerCase().replace('ё','е');close();
+    if(v==='мотылек'||v==='moth'){toast('🔓 Доступ разрешён');go('secret')}
+    else if(v==='42'){ach('n42');toast('Ответ принят. Вопрос уточняется…');fx(0,0,5)}
+    else if(v==='iddqd'){ach('god');S.o=S.e=S.s=100;hud();toast('Бессмертие. Но кот всё равно смотрит осуждающе')}
+    else if(v==='шредингер'||v==='кот'){toast('Пароль и верный, и неверный одновременно');fx(0,0,5)}
+    else{toast('⛔ Доступ запрещён (−5 энергии)');fx(0,-5,0);if(S.e<=0)go('dead_e')}
+  };
+}
+function achList(){
+  modal('<h2>Достижения '+A.length+'/'+Object.keys(AC).length+'</h2>'+Object.keys(AC).map(k=>A.includes(k)?'<div class="row">🏆 '+AC[k]+'</div>':'<div class="row lock">🔒 ???</div>').join('')+'<button class="c" style="width:100%;margin-top:12px" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">Закрыть</button>');
+}
+$('#ab').onclick=achList;
+let taps=0,tm;
+$('#logo').onclick=()=>{taps++;hap('light');clearTimeout(tm);tm=setTimeout(()=>taps=0,1500);if(taps>=7){taps=0;ach('tap7');toast('Привет от автора игры, Claude 💜')}};
+
+/* ---------- ЗВЁЗДНОЕ НЕБО ---------- */
+const cv=$('#bg'),cx=cv.getContext('2d');let W,H,st=[],gold={x:0,y:0};
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;st=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,p:Math.random()*6}));gold={x:Math.random()*W,y:Math.random()*H*.9}}
+function draw(t){cx.clearRect(0,0,W,H);cx.fillStyle='#cfd6ff';
+  for(const s of st){cx.globalAlpha=.35+.65*Math.abs(Math.sin(t/1000+s.p));cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()}
+  cx.globalAlpha=.55+.45*Math.sin(t/350);cx.fillStyle='#ffcf70';cx.shadowBlur=14;cx.shadowColor='#ffcf70';cx.beginPath();cx.arc(gold.x,gold.y,2.6,0,7);cx.fill();cx.shadowBlur=0;
+  requestAnimationFrame(draw)}
+addEventListener('resize',rs);rs();requestAnimationFrame(draw);
+addEventListener('pointerdown',e=>{if(Math.hypot(e.clientX-gold.x,e.clientY-gold.y)<24){ach('star');gold.x=Math.random()*W;gold.y=Math.random()*H*.9}});
+
+hud();go(S.sc&&SC[S.sc]?S.sc:'intro');
+</script>
+</body>
+</html>
